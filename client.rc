@@ -1,0 +1,17 @@
+#include <windows.h>
+#include "resource.h"
+
+IDD_MAIN DIALOGEX 0, 0, 230, 112
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Etherpad"
+FONT 9, "Segoe UI"
+BEGIN
+	LTEXT "Send clipboard text to an Etherpad server.", -1, 8, 8, 214, 12
+	LTEXT "Server &address:", -1, 8, 29, 62, 10
+	EDITTEXT IDC_ADDRESS, 74, 26, 148, 14, ES_AUTOHSCROLL
+	LTEXT "Server &port:", -1, 8, 49, 62, 10
+	EDITTEXT IDC_PORT, 74, 46, 52, 14, ES_AUTOHSCROLL | ES_NUMBER
+	LTEXT "", IDC_STATUS, 8, 68, 214, 12
+	DEFPUSHBUTTON "&Send Clipboard", IDC_SEND, 82, 90, 72, 14
+	PUSHBUTTON "E&xit", IDCANCEL, 160, 90, 62, 14
+END

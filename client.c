@@ -1,66 +1,154 @@
-#define _WINSOCK_DEPRECATED_NO_WARNINGS //inet_addr is deprecated and I don't care because fuck IPv6
+#define _WIN32_WINNT 0x0600
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <windows.h>
+#include <limits.h>
+#include <stdlib.h>
+#include <wchar.h>
 #include "etherpad.h"
+#include "resource.h"
 #pragma comment(lib, "ws2_32.lib")
 
-typedef enum { RESPONSE_OK, RESPONSE_NO, RESPONSE_SOMETHING_WEIRD_HAPPENED } SERVER_MSG;
+static void set_status(HWND dialog, const WCHAR* status)
+{
+	SetDlgItemTextW(dialog, IDC_STATUS, status);
+}
 
-int main(int argc, char **argv)
+static void send_clipboard(HWND dialog)
+{
+	WCHAR address[64], port_text[8];
+	WCHAR* clip;
+	WCHAR* end;
+	unsigned long port;
+	struct sockaddr_in server;
+	SOCKET socket_handle = INVALID_SOCKET;
+	char* bytes = NULL;
+	size_t clip_size;
+	int clip_length, bytes_length, sent = 0;
+	int result;
+
+	GetDlgItemTextW(dialog, IDC_ADDRESS, address, sizeof(address) / sizeof(address[0]));
+	GetDlgItemTextW(dialog, IDC_PORT, port_text, sizeof(port_text) / sizeof(port_text[0]));
+	port = wcstoul(port_text, &end, 10);
+	if (port_text[0] == L'\0' || wcslen(port_text) > 5 || *end != L'\0' ||
+		port < 1 || port > 65535)
+	{
+		set_status(dialog, L"Enter a valid server port.");
+		return;
+	}
+
+	ZeroMemory(&server, sizeof(server));
+	server.sin_family = AF_INET;
+	server.sin_port = htons((u_short)port);
+	if (InetPtonW(AF_INET, address, &server.sin_addr) != 1)
+	{
+		set_status(dialog, L"Enter a valid IPv4 server address.");
+		return;
+	}
+
+	clip = get_clipboard_data();
+	if (!clip)
+	{
+		set_status(dialog, L"The clipboard does not contain text.");
+		return;
+	}
+
+	clip_size = wcslen(clip);
+	if (clip_size > INT_MAX)
+	{
+		set_status(dialog, L"Clipboard text is too large to send.");
+		return;
+	}
+	clip_length = (int)clip_size;
+	bytes_length = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, clip, clip_length,
+		NULL, 0, NULL, NULL);
+	if (bytes_length <= 0)
+	{
+		set_status(dialog, L"Could not convert clipboard text to UTF-8.");
+		return;
+	}
+
+	bytes = (char*)malloc(bytes_length);
+	if (!bytes)
+	{
+		set_status(dialog, L"Not enough memory to send clipboard text.");
+		return;
+	}
+	if (!WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, clip, clip_length,
+		bytes, bytes_length, NULL, NULL))
+	{
+		set_status(dialog, L"Could not convert clipboard text to UTF-8.");
+		free(bytes);
+		return;
+	}
+
+	socket_handle = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+	if (socket_handle == INVALID_SOCKET || connect(socket_handle, (struct sockaddr*)&server,
+		sizeof(server)) == SOCKET_ERROR)
+	{
+		set_status(dialog, L"Could not connect to the Etherpad server.");
+		goto cleanup;
+	}
+
+	while (sent < bytes_length)
+	{
+		result = send(socket_handle, bytes + sent, bytes_length - sent, 0);
+		if (result == SOCKET_ERROR || result == 0)
+		{
+			set_status(dialog, L"Could not send clipboard text.");
+			goto cleanup;
+		}
+		sent += result;
+	}
+	set_status(dialog, L"Clipboard sent successfully.");
+
+cleanup:
+	if (socket_handle != INVALID_SOCKET)
+		closesocket(socket_handle);
+	free(bytes);
+}
+
+static INT_PTR CALLBACK dialog_proc(HWND dialog, UINT message, WPARAM wparam, LPARAM lparam)
+{
+	(void)lparam;
+	switch (message)
+	{
+	case WM_INITDIALOG:
+		SetDlgItemTextW(dialog, IDC_ADDRESS, L"127.0.0.1");
+		SetDlgItemTextW(dialog, IDC_PORT, L"3028");
+		set_status(dialog, L"Ready.");
+		return TRUE;
+	case WM_COMMAND:
+		switch (LOWORD(wparam))
+		{
+		case IDC_SEND:
+			send_clipboard(dialog);
+			return TRUE;
+		case IDCANCEL:
+			EndDialog(dialog, 0);
+			return TRUE;
+		}
+		break;
+	}
+	return FALSE;
+}
+
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous_instance, PWSTR command_line, int show_command)
 {
 	WSADATA wsa;
-	SOCKET s, new_socket;
-	struct sockaddr_in server, client;
-	char* localhost = "127.0.0.1";
-	char* message, response[1024];
-	SIZE_T recv_size, c, clip_len, bytes_len;
-	FILE* fstdout;
-	WCHAR* clip;
-	char* bytes;
+	int result;
+	(void)previous_instance;
+	(void)command_line;
+	(void)show_command;
 
-//	freopen_s(&fstdout, "console.log", "w", stdout);	//redirect stdout to log file. TODO: error check
-
-	puts("Calling WSAStartup() ...");
-	if(WSAStartup(MAKEWORD(2,2), &wsa) != 0)
+	result = WSAStartup(MAKEWORD(2, 2), &wsa);
+	if (result != 0)
 	{
-		printf(" ...failed. Error code %d", WSAGetLastError());
+		MessageBoxW(NULL, L"Could not initialize Winsock.", L"Etherpad", MB_ICONERROR | MB_OK);
 		return 1;
 	}
-	puts("WSAStartup() successful.");
 
-	if((s = socket(AF_INET, SOCK_STREAM, 0)) == INVALID_SOCKET)
-	{
-		printf("Failed to create socket: %d", WSAGetLastError());
-	}
-	puts("Socket created.");
-
-	server.sin_family = AF_INET;
-	server.sin_addr.s_addr = inet_addr(localhost);
-	server.sin_port = htons(3028);
-
-	printf("Connecting to %s...\n", localhost);
-	if(connect(s, (struct sockaddr*)&server, sizeof(server)) < 0)
-	{
-		puts("Connection failed.");
-		return 1;
-	}
-	puts("Connected.");
-
-	//convert unicode string to byte string and send to server
-	if(clip = get_clipboard_data())
-	{
-		clip_len = wcslen(clip);
-		int srcBytes = WideCharToMultiByte(CP_UTF8, 0, clip, clip_len, NULL, 0, NULL, NULL);
-		bytes = (char*)malloc(srcBytes);
-		bytes_len = WideCharToMultiByte(CP_UTF8, 0, clip, clip_len, bytes, srcBytes, NULL, NULL);
-		send(s, bytes, bytes_len, 0);
-	}
-
-//	fclose(stdout);
-	closesocket(s);
+	result = (int)DialogBoxParamW(instance, MAKEINTRESOURCEW(IDD_MAIN), NULL, dialog_proc, 0);
 	WSACleanup();
-
-	system("pause");
-
-	return 0;
+	return result == -1 ? 1 : 0;
 }
