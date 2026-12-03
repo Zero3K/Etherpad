@@ -1,0 +1,37 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 16
+VisualStudioVersion = 16.0.28701.123
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Etherpad Client", "EtherpadClient.vcxproj", "{5E215A78-9BB4-4B29-9B72-3CC73BC5C7D1}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Etherpad Server", "EtherpadServer.vcxproj", "{8CC56F71-E92C-4CB0-8C70-9743D5380C59}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Win32 = Debug|Win32
+		Debug|x64 = Debug|x64
+		Release|Win32 = Release|Win32
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{5E215A78-9BB4-4B29-9B72-3CC73BC5C7D1}.Debug|Win32.ActiveCfg = Debug|Win32
+		{5E215A78-9BB4-4B29-9B72-3CC73BC5C7D1}.Debug|Win32.Build.0 = Debug|Win32
+		{5E215A78-9BB4-4B29-9B72-3CC73BC5C7D1}.Debug|x64.ActiveCfg = Debug|x64
+		{5E215A78-9BB4-4B29-9B72-3CC73BC5C7D1}.Debug|x64.Build.0 = Debug|x64
+		{5E215A78-9BB4-4B29-9B72-3CC73BC5C7D1}.Release|Win32.ActiveCfg = Release|Win32
+		{5E215A78-9BB4-4B29-9B72-3CC73BC5C7D1}.Release|Win32.Build.0 = Release|Win32
+		{5E215A78-9BB4-4B29-9B72-3CC73BC5C7D1}.Release|x64.ActiveCfg = Release|x64
+		{5E215A78-9BB4-4B29-9B72-3CC73BC5C7D1}.Release|x64.Build.0 = Release|x64
+		{8CC56F71-E92C-4CB0-8C70-9743D5380C59}.Debug|Win32.ActiveCfg = Debug|Win32
+		{8CC56F71-E92C-4CB0-8C70-9743D5380C59}.Debug|Win32.Build.0 = Debug|Win32
+		{8CC56F71-E92C-4CB0-8C70-9743D5380C59}.Debug|x64.ActiveCfg = Debug|x64
+		{8CC56F71-E92C-4CB0-8C70-9743D5380C59}.Debug|x64.Build.0 = Debug|x64
+		{8CC56F71-E92C-4CB0-8C70-9743D5380C59}.Release|Win32.ActiveCfg = Release|Win32
+		{8CC56F71-E92C-4CB0-8C70-9743D5380C59}.Release|Win32.Build.0 = Release|Win32
+		{8CC56F71-E92C-4CB0-8C70-9743D5380C59}.Release|x64.ActiveCfg = Release|x64
+		{8CC56F71-E92C-4CB0-8C70-9743D5380C59}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
